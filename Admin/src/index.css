@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+
+  /* Velnorix brand */
+  --color-navy: #0b1f3a;
+  --color-gold: #c8963e;
+
+  /*
+    IMPORTANT: is project mein
+      green-*  = Velnorix NAVY
+      amber-*  = Velnorix GOLD
+    (purane admin ki classes jaise bg-green-950, text-amber-400 seedha
+    navy / gold dikhengi, isliye copy ki hui files badalni nahi padti)
+  */
+  --color-green-50: #eef3fa;
+  --color-green-100: #dbe5f3;
+  --color-green-200: #b9cbe6;
+  --color-green-300: #8aa8d1;
+  --color-green-400: #5f86bb;
+  --color-green-500: #3b66a1;
+  --color-green-600: #2a5088;
+  --color-green-700: #1b3f73;
+  --color-green-800: #14325c;
+  --color-green-900: #0f2a4d;
+  --color-green-950: #0b1f3a;
+
+  --color-amber-50: #fdf8ec;
+  --color-amber-100: #faefd0;
+  --color-amber-200: #f4dfa4;
+  --color-amber-300: #e3b866;
+  --color-amber-400: #d4a24a;
+  --color-amber-500: #c8963e;
+  --color-amber-600: #b0802f;
+  --color-amber-700: #a87a2a;
+  --color-amber-800: #86611f;
+  --color-amber-900: #6b4d1a;
+  --color-amber-950: #3f2d0f;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: #faf8f2;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+}

@@ -1,6 +1,3 @@
-
-
-
 import { Link } from "react-router-dom";
 import { Mail, MapPin, MessageCircle, ArrowUp } from "lucide-react";
 import {
@@ -168,12 +165,17 @@ export default function Footer() {
             </li>
             <li>
               <a
-                href={getWhatsAppLink("Hello Velnorix, I need some information.")}
+                href={getWhatsAppLink(
+                  "Hello Velnorix, I need some information.",
+                )}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-start gap-3 transition-colors hover:text-gold-light"
               >
-                <MessageCircle size={18} className="mt-0.5 shrink-0 text-gold" />
+                <MessageCircle
+                  size={18}
+                  className="mt-0.5 shrink-0 text-gold"
+                />
                 <span>Chat on WhatsApp</span>
               </a>
             </li>
@@ -188,6 +190,12 @@ export default function Footer() {
             &copy; {new Date().getFullYear()} {siteConfig.name}. All rights
             reserved.
           </p>
+          <Link
+            to="/privacy"
+            className="transition-colors hover:text-gold-light"
+          >
+            Privacy Policy
+          </Link>
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 transition-all hover:border-gold hover:text-gold-light"

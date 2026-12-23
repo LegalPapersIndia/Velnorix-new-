@@ -14,6 +14,7 @@ import PageHero from "../components/common/PageHero";
 import SectionHeading from "../components/common/SectionHeading";
 import { Field, inputClass } from "../components/common/FormField";
 import { siteConfig, getWhatsAppLink } from "../data/siteConfig";
+import ContactEnquiryForm from "../components/forms/ContactEnquiryForm";
 
 const mapQuery = encodeURIComponent(siteConfig.address);
 const mapEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
@@ -357,7 +358,7 @@ export default function Contact() {
 
             {/* Form */}
             <div className="p-6 sm:p-10 lg:col-span-3">
-              <ContactForm />
+                            <ContactEnquiryForm />
             </div>
           </motion.div>
         </div>

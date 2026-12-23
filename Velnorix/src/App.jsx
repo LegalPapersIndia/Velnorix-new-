@@ -13,6 +13,7 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Jobs from "./pages/Jobs";
 import JobDetail from "./pages/JobDetail";
+import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
 
 function ScrollToTop() {
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/:slug" element={<JobDetail />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

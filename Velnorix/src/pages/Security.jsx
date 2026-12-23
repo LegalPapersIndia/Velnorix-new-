@@ -22,6 +22,7 @@ import SectionHeading from "../components/common/SectionHeading";
 import { Field, inputClass } from "../components/common/FormField";
 import { getAsset } from "../utils/getAsset";
 import { siteConfig, getWhatsAppLink } from "../data/siteConfig";
+import SecurityEnquiryForm from "../components/forms/SecurityEnquiryForm";
 
 const services = [
   {
@@ -527,7 +528,7 @@ export default function Security() {
             </div>
 
             <div className="p-6 sm:p-10 lg:col-span-3">
-              <EnquiryForm />
+                            <SecurityEnquiryForm />
             </div>
           </motion.div>
         </div>

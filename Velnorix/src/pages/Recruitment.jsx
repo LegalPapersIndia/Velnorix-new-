@@ -20,6 +20,7 @@ import PageCTA from "../components/common/PageCTA";
 import SectionHeading from "../components/common/SectionHeading";
 import { getAsset } from "../utils/getAsset";
 import { siteConfig, getWhatsAppLink } from "../data/siteConfig";
+import ApplicationForm from "../components/forms/ApplicationForm";
 
 const employerPoints = [
   "Managers, professionals and executives",
@@ -581,7 +582,7 @@ export default function Recruitment() {
 
             {/* Form */}
             <div className="p-6 sm:p-10 lg:col-span-3">
-              <ApplyForm />
+              <ApplicationForm />
             </div>
           </motion.div>
         </div>

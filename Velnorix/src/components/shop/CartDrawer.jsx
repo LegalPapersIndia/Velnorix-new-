@@ -11,13 +11,21 @@ import {
   Leaf,
   Info,
   AlertCircle,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useProducts } from "../../context/ProductsContext";
 import { getProductImage } from "../../utils/imageUrl";
 import { getWhatsAppLink } from "../../data/siteConfig";
+import { apiPost } from "../../api/client";
+import { friendlyError } from "../../hooks/useSubmit";
+import { isValidPhone } from "../../utils/validate";
 
 const rupee = (n) => `₹${n.toLocaleString("en-IN")}`;
+
+const inputClass =
+  "w-full rounded-xl border border-navy/10 bg-cream px-4 py-2.5 text-sm outline-none transition-all placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/30";
 
 function CartItem({ item }) {
   const { updateQty, removeItem } = useCart();
@@ -105,12 +113,16 @@ function CartItem({ item }) {
 export default function CartDrawer() {
   const { items, totalItems, totalPrice, clearCart, syncItems, isOpen, closeCart } =
     useCart();
-  const { products, status } = useProducts();
+  const { products, status, reload } = useProducts();
   const { pathname } = useLocation();
+
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [nameError, setNameError] = useState("");
+  const [errors, setErrors] = useState({});
   const [orderError, setOrderError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [placed, setPlaced] = useState(null);
 
   const hasUnavailable = items.some((i) => i.inStock === false);
 
@@ -125,6 +137,16 @@ export default function CartDrawer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  // Drawer band hone ke baad confirmation screen reset
+  useEffect(() => {
+    if (isOpen) return;
+    const t = setTimeout(() => {
+      setPlaced(null);
+      setOrderError("");
+    }, 400);
+    return () => clearTimeout(t);
+  }, [isOpen]);
+
   // Lock body scroll + Escape to close
   useEffect(() => {
     if (!isOpen) return;
@@ -137,37 +159,77 @@ export default function CartDrawer() {
     };
   }, [isOpen, closeCart]);
 
-  const handleOrder = () => {
+  const whatsappFallback = () => {
+    const lines = items.map(
+      (it, i) =>
+        `${i + 1}. ${it.name} (${it.weight}) x ${it.qty} = ${rupee(it.price * it.qty)}`
+    );
+    return getWhatsAppLink(
+      [
+        "Hello Velnorix, I want to order from Valley Dry Fruits:",
+        "",
+        ...lines,
+        "",
+        `Total: ${rupee(totalPrice)}`,
+        "",
+        name.trim() ? `Name: ${name.trim()}` : null,
+        phone.trim() ? `Phone: ${phone.trim()}` : null,
+        address.trim() ? `Address: ${address.trim()}` : null,
+      ]
+        .filter((l) => l !== null)
+        .join("\n")
+    );
+  };
+
+  const handlePlaceOrder = async () => {
     setOrderError("");
-    if (!name.trim()) {
-      setNameError("Please enter your name");
-      return;
-    }
+
+    const er = {};
+    if (!name.trim()) er.name = "Please enter your name";
+    if (!isValidPhone(phone)) er.phone = "Enter a valid 10-digit mobile number";
+    setErrors(er);
+    if (Object.keys(er).length > 0) return;
+
     if (hasUnavailable) {
       setOrderError("Please remove out-of-stock items to continue.");
       return;
     }
 
-    const lines = items.map(
-      (it, i) =>
-        `${i + 1}. ${it.name} (${it.weight}) x ${it.qty} = ${rupee(
-          it.price * it.qty
-        )}`
-    );
-    const message = [
-      "Hello Velnorix, I want to order from Valley Dry Fruits:",
-      "",
-      ...lines,
-      "",
-      `Total: ${rupee(totalPrice)}`,
-      "",
-      `Name: ${name.trim()}`,
-      address.trim() ? `Address: ${address.trim()}` : null,
-    ]
-      .filter((l) => l !== null)
-      .join("\n");
+    setSubmitting(true);
+    try {
+      const res = await apiPost("/orders", {
+        name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        items: items.map((i) => ({ id: i.id, qty: i.qty })),
+      });
+      setPlaced({ ...res.order, phone: phone.trim() });
+      clearCart();
+      setName("");
+      setPhone("");
+      setAddress("");
+    } catch (err) {
+      setOrderError(friendlyError(err));
+      reload(); // stock / price ko dobara sync karo
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    window.open(getWhatsAppLink(message), "_blank", "noopener");
+  const confirmationWhatsApp = () => {
+    const lines = placed.items.map(
+      (it, i) =>
+        `${i + 1}. ${it.name} (${it.weight}) x ${it.qty} = ${rupee(it.price * it.qty)}`
+    );
+    return getWhatsAppLink(
+      [
+        `Hello Velnorix, I have placed order ${placed.orderNumber} on your website:`,
+        "",
+        ...lines,
+        "",
+        `Total: ${rupee(placed.total)}`,
+      ].join("\n")
+    );
   };
 
   return (
@@ -198,9 +260,9 @@ export default function CartDrawer() {
               <div className="flex items-center gap-3">
                 <ShoppingBag size={22} className="text-gold-light" />
                 <h3 className="font-display text-xl font-semibold text-white">
-                  Your Cart
+                  {placed ? "Order Placed" : "Your Cart"}
                 </h3>
-                {totalItems > 0 && (
+                {!placed && totalItems > 0 && (
                   <span className="rounded-full bg-gold px-2.5 py-0.5 text-xs font-bold text-navy">
                     {totalItems}
                   </span>
@@ -215,7 +277,70 @@ export default function CartDrawer() {
               </button>
             </div>
 
-            {items.length === 0 ? (
+            {placed ? (
+              /* Confirmation */
+              <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8 text-center">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 16 }}
+                  className="flex h-20 w-20 items-center justify-center rounded-full bg-olive/10"
+                >
+                  <CheckCircle2 size={44} className="text-olive" />
+                </motion.div>
+                <h4 className="mt-5 font-display text-2xl font-bold text-navy">
+                  Thank you, {placed.customerName}!
+                </h4>
+                <p className="mt-2 text-sm text-charcoal/70">
+                  Your order has been received. Our team will call you on{" "}
+                  <span className="font-semibold text-navy">{placed.phone}</span> to confirm
+                  the final price and delivery.
+                </p>
+
+                <div className="mt-6 w-full rounded-2xl border border-navy/10 bg-white p-4 text-left">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-charcoal/60">Order number</span>
+                    <span className="font-mono font-bold text-navy">{placed.orderNumber}</span>
+                  </div>
+                  <ul className="mt-3 space-y-1.5 border-t border-navy/10 pt-3 text-sm">
+                    {placed.items.map((it, i) => (
+                      <li key={`${it.name}-${i}`} className="flex justify-between gap-3">
+                        <span className="text-charcoal/75">
+                          {it.name} ({it.weight}) &times; {it.qty}
+                        </span>
+                        <span className="shrink-0 font-medium text-navy">
+                          {rupee(it.price * it.qty)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-3 flex items-center justify-between border-t border-navy/10 pt-3">
+                    <span className="text-sm font-medium text-charcoal/70">Total</span>
+                    <span className="font-display text-xl font-bold text-gold-dark">
+                      {rupee(placed.total)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex w-full flex-col gap-3">
+                  <a
+                    href={confirmationWhatsApp()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-[#25D366]/30 transition-all hover:bg-[#1fb857]"
+                  >
+                    <MessageCircle size={18} />
+                    Also message us on WhatsApp
+                  </a>
+                  <button
+                    onClick={closeCart}
+                    className="rounded-full border-2 border-navy/15 px-6 py-3 text-sm font-semibold text-navy transition-all hover:border-gold hover:text-gold-dark"
+                  >
+                    Continue Shopping
+                  </button>
+                </div>
+              </div>
+            ) : items.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
                 <div className="flex h-24 w-24 items-center justify-center rounded-full bg-olive/10">
                   <Leaf size={44} className="text-olive" />
@@ -224,7 +349,7 @@ export default function CartDrawer() {
                   Your cart is empty
                 </h4>
                 <p className="mt-2 text-sm text-charcoal/60">
-                  Add some premium dry fruits and place your order on WhatsApp.
+                  Add some premium dry fruits and place your order.
                 </p>
                 <Link
                   to="/shop"
@@ -244,7 +369,7 @@ export default function CartDrawer() {
                   </AnimatePresence>
                 </ul>
 
-                <div className="space-y-4 border-t border-navy/10 bg-white p-5">
+                <div className="space-y-3.5 border-t border-navy/10 bg-white p-5">
                   <div className="grid gap-3">
                     <div>
                       <input
@@ -252,13 +377,28 @@ export default function CartDrawer() {
                         value={name}
                         onChange={(e) => {
                           setName(e.target.value);
-                          setNameError("");
+                          setErrors((er) => ({ ...er, name: undefined }));
                         }}
                         placeholder="Your name *"
-                        className="w-full rounded-xl border border-navy/10 bg-cream px-4 py-2.5 text-sm outline-none transition-all placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/30"
+                        className={inputClass}
                       />
-                      {nameError && (
-                        <p className="mt-1 text-xs text-red-600">{nameError}</p>
+                      {errors.name && (
+                        <p className="mt-1 text-xs text-red-600">{errors.name}</p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          setErrors((er) => ({ ...er, phone: undefined }));
+                        }}
+                        placeholder="Mobile number *"
+                        className={inputClass}
+                      />
+                      {errors.phone && (
+                        <p className="mt-1 text-xs text-red-600">{errors.phone}</p>
                       )}
                     </div>
                     <input
@@ -266,7 +406,7 @@ export default function CartDrawer() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="Delivery address / city (optional)"
-                      className="w-full rounded-xl border border-navy/10 bg-cream px-4 py-2.5 text-sm outline-none transition-all placeholder:text-charcoal/40 focus:border-gold focus:ring-2 focus:ring-gold/30"
+                      className={inputClass}
                     />
                   </div>
 
@@ -278,24 +418,43 @@ export default function CartDrawer() {
                   </div>
 
                   {hasUnavailable || orderError ? (
-                    <div className="flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-700">
-                      <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                      {orderError || "Some items are out of stock. Please remove them to continue."}
+                    <div className="space-y-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-700">
+                      <p className="flex items-start gap-2">
+                        <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                        {orderError ||
+                          "Some items are out of stock. Please remove them to continue."}
+                      </p>
+                      {orderError && !hasUnavailable && (
+                        <a
+                          href={whatsappFallback()}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 font-semibold underline"
+                        >
+                          <MessageCircle size={13} /> Order on WhatsApp instead
+                        </a>
+                      )}
                     </div>
                   ) : (
                     <div className="flex items-start gap-2 rounded-xl bg-gold/10 px-3 py-2.5 text-xs leading-relaxed text-charcoal/70">
                       <Info size={14} className="mt-0.5 shrink-0 text-gold-dark" />
-                      Final price and delivery details will be confirmed on WhatsApp.
+                      Final price and delivery details will be confirmed by our team on call
+                      or WhatsApp.
                     </div>
                   )}
 
                   <button
-                    onClick={handleOrder}
-                    disabled={hasUnavailable}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 font-semibold text-white shadow-lg shadow-[#25D366]/30 transition-all hover:bg-[#1fb857] disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={handlePlaceOrder}
+                    disabled={hasUnavailable || submitting}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold to-gold-light px-6 py-3.5 font-semibold text-navy shadow-xl shadow-gold/25 transition-all hover:shadow-gold/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <MessageCircle size={20} />
-                    Order on WhatsApp
+                    {submitting ? (
+                      <>
+                        <Loader2 size={18} className="animate-spin" /> Placing order...
+                      </>
+                    ) : (
+                      <>Place Order</>
+                    )}
                   </button>
 
                   <button

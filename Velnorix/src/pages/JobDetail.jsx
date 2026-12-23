@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import PageHero from "../components/common/PageHero";
 import useFetch from "../hooks/useFetch";
+import JobApplyCard from "../components/jobs/JobApplyCard";
 import {
   formatSalary,
   totalVacancies,
@@ -418,7 +419,7 @@ export default function JobDetail() {
 
               {/* Sidebar */}
               <aside className="lg:sticky lg:top-28">
-                <ApplyCard job={job} />
+                                <JobApplyCard job={job} />
               </aside>
             </div>
           </div>

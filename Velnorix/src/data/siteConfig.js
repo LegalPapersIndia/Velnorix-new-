@@ -4,8 +4,8 @@ export const siteConfig = {
   tagline: "Manpower. Recruitment. Security.",
   email: "Velnorixmanpower@gmail.com",
   // TODO: client se asli number lekar replace karna (format: 91XXXXXXXXXX)
-  whatsappNumber: "918493076630",
-  phone: "+91 8493076630",
+  whatsappNumber: "+917719478948",
+  phone: "+91 7719478948",
   address: "SCO 126, Top Floor, Phase 7, Sector 61, Mohali, Punjab - 160062",
   city: "Mohali, Punjab",
 };

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Mail, MapPin, MessageCircle, ArrowUp } from "lucide-react";
+import { Mail, MapPin, MessageCircle, ArrowUp, Phone } from "lucide-react";
 import {
   navLinks,
   siteConfig,
@@ -156,6 +156,15 @@ export default function Footer() {
             </li>
             <li>
               <a
+                href="tel:+917719478948"
+                className="flex items-start gap-3 transition-colors hover:text-gold-light"
+              >
+                <Phone size={18} className="mt-0.5 shrink-0 text-gold" />
+                <span>+91 77194 78948</span>
+              </a>
+            </li>
+            <li>
+              <a
                 href={`mailto:${siteConfig.email}`}
                 className="flex items-start gap-3 transition-colors hover:text-gold-light"
               >
@@ -196,6 +205,17 @@ export default function Footer() {
           >
             Privacy Policy
           </Link>
+          <p>
+            Developed By{" "}
+            <a
+              href="https://www.legalpapersindia.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-gold-light"
+            >
+              Legal Papers India
+            </a>
+          </p>
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 transition-all hover:border-gold hover:text-gold-light"
